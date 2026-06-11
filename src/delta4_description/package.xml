@@ -4,7 +4,7 @@
   <version>0.0.1</version>
   <description>URDF description package for Delta 4DOF robot</description>
 
-  <maintainer email="tuan@todo.todo">tuan</maintainer>
+  <maintainer email="meoutunu@gmail.com">phuongdong</maintainer>
   <license>BSD-3-Clause</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

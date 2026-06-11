@@ -14,13 +14,39 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Float64MultiArray
 
-from delta_control.kinematics import DeltaIKError, DeltaKinematics2
+from delta_control.kinematics import DeltaGeometry2, DeltaIKError, DeltaKinematics2
 from delta_control.workspace import calculate_workspace_surface
 
 
 class DeltaControlNode(Node):
     def __init__(self):
         super().__init__("delta_control_gui")
+
+        self.declare_parameter("rb", 0.130)
+        self.declare_parameter("rp", 0.0238676)
+        self.declare_parameter("l1", 0.080)
+        self.declare_parameter("l2", 0.39485)
+        self.declare_parameter("home_x", 0.0)
+        self.declare_parameter("home_y", 0.0)
+        self.declare_parameter("home_z", -0.361867)
+        self.declare_parameter("motor_plane_z", -0.020)
+        self.declare_parameter("motor_offset", 0.0813412)
+
+        offset = self.get_parameter("motor_offset").value
+        self.geometry = DeltaGeometry2(
+            rb=self.get_parameter("rb").value,
+            rp=self.get_parameter("rp").value,
+            l1=self.get_parameter("l1").value,
+            l2=self.get_parameter("l2").value,
+            home_x=self.get_parameter("home_x").value,
+            home_y=self.get_parameter("home_y").value,
+            home_z=self.get_parameter("home_z").value,
+            motor_plane_z=self.get_parameter("motor_plane_z").value,
+            motor_offset_1=offset,
+            motor_offset_2=offset,
+            motor_offset_3=offset,
+        )
+
         self.trajectory_pub = self.create_publisher(
             Float64MultiArray,
             "/kinematic2/joint_trajectory_ros",
@@ -106,7 +132,7 @@ class DeltaControlApp:
     def __init__(self, root, node):
         self.root = root
         self.node = node
-        self.solver = DeltaKinematics2()
+        self.solver = DeltaKinematics2(geometry=node.geometry)
         self.trajectory_id = 0
         self.last_samples = []
         self.sample_row_ids = []
@@ -114,6 +140,9 @@ class DeltaControlApp:
         self.monitor_start_time = None
         self.monitor_samples = []
         self.monitor_sample_times = []
+        self.settle_count = 0
+        self.settle_tol_mm = 2.0
+        self.settle_timeout_s = 15.0
         self.jog_after_id = None
         self.jog_delay_id = None
         self.held_jog_direction = None
@@ -132,19 +161,27 @@ class DeltaControlApp:
         )
 
         self.root.title("Delta 4DOF Control")
-        self.root.geometry("1120x760")
-        self.root.minsize(980, 660)
+        self.root.geometry("1400x820")
+        self.root.minsize(1100, 700)
 
         self.step_mm = tk.DoubleVar(value=5.0)
         self.jog_time = tk.DoubleVar(value=0.6)
-        self.x_mm = tk.DoubleVar(value=0.0)
-        self.y_mm = tk.DoubleVar(value=0.0)
-        self.z_mm = tk.DoubleVar(value=-361.867)
+        self.x_mm = tk.DoubleVar(value=self.solver.g.home_x * 1000.0)
+        self.y_mm = tk.DoubleVar(value=self.solver.g.home_y * 1000.0)
+        self.z_mm = tk.DoubleVar(value=self.solver.g.home_z * 1000.0)
         self.duration = tk.DoubleVar(value=3.0)
         self.waypoints = tk.IntVar(value=61)
         self.status = tk.StringVar(value="San sang")
         self.feedback = tk.StringVar(value="Feedback: dang cho Gazebo...")
         self.summary = tk.StringVar(value="Chua co quy dao")
+
+        self.circle_cx = tk.DoubleVar(value=0.0)
+        self.circle_cy = tk.DoubleVar(value=0.0)
+        self.circle_cz = tk.DoubleVar(value=round(self.solver.g.home_z * 1000.0, 3))
+        self.circle_radius = tk.DoubleVar(value=50.0)
+        self.circle_duration = tk.DoubleVar(value=6.0)
+        self.circle_n = tk.IntVar(value=121)
+        self.circle_plane = tk.StringVar(value="XY")
 
         self._configure_style()
         self._build_ui()
@@ -158,6 +195,8 @@ class DeltaControlApp:
         style.configure("Section.TLabelframe.Label", font=("DejaVu Sans", 11, "bold"))
         style.configure("Jog.TButton", font=("DejaVu Sans", 12, "bold"), padding=10)
         style.configure("Primary.TButton", font=("DejaVu Sans", 10, "bold"), padding=8)
+        style.configure("Treeview", font=("DejaVu Sans Mono", 9), rowheight=20)
+        style.configure("Treeview.Heading", font=("DejaVu Sans", 9, "bold"))
 
     def _build_ui(self):
         shell = ttk.Frame(self.root, padding=14)
@@ -188,6 +227,15 @@ class DeltaControlApp:
 
         self._build_jog_panel(jog_panel)
         self._build_target_panel(target_panel)
+
+        circle_section = ttk.LabelFrame(
+            shell,
+            text="Bang 3 - Quy dao tron",
+            style="Section.TLabelframe",
+            padding=10,
+        )
+        circle_section.pack(fill="x", pady=(8, 0))
+        self._build_circle_panel(circle_section)
 
         feedback_frame = ttk.Frame(shell)
         feedback_frame.pack(fill="x", pady=(10, 6))
@@ -406,6 +454,46 @@ class DeltaControlApp:
             width=7,
         ).pack(side="right")
 
+    def _build_circle_panel(self, parent):
+        cg = ttk.Frame(parent)
+        cg.pack(fill="x")
+        for label, var, row, col in [
+            ("Cx (mm)", self.circle_cx, 0, 0),
+            ("Cy (mm)", self.circle_cy, 0, 2),
+            ("Cz (mm)", self.circle_cz, 1, 0),
+            ("Ban kinh (mm)", self.circle_radius, 1, 2),
+            ("Thoi gian T (s)", self.circle_duration, 2, 0),
+            ("So waypoint N", self.circle_n, 2, 2),
+        ]:
+            ttk.Label(cg, text=label).grid(row=row, column=col, padx=4, pady=4, sticky="w")
+            ttk.Entry(cg, textvariable=var, width=10).grid(
+                row=row, column=col + 1, padx=4, pady=4, sticky="ew"
+            )
+        cg.columnconfigure(1, weight=1)
+        cg.columnconfigure(3, weight=1)
+
+        btn_row = ttk.Frame(parent)
+        btn_row.pack(fill="x", pady=(8, 0))
+        ttk.Label(btn_row, text="Mat phang:").pack(side="left")
+        ttk.Combobox(
+            btn_row,
+            textvariable=self.circle_plane,
+            values=["XY", "XZ", "YZ"],
+            state="readonly",
+            width=6,
+        ).pack(side="left", padx=6)
+        ttk.Button(
+            btn_row,
+            text="Chay quy dao tron",
+            style="Primary.TButton",
+            command=self._execute_circle,
+        ).pack(side="right", padx=(4, 0))
+        ttk.Button(
+            btn_row,
+            text="Lap quy dao tron",
+            command=self._plan_circle_from_ui,
+        ).pack(side="right", padx=4)
+
     def _current_point(self):
         if self.node.feedback_xyz is not None:
             return self.node.feedback_xyz
@@ -594,6 +682,7 @@ class DeltaControlApp:
         self.monitor_samples = list(samples)
         self.monitor_sample_times = [float(sample["t"]) for sample in samples]
         self.monitor_start_time = time.perf_counter()
+        self.settle_count = 0
 
         self._monitor_execution_actual()
 
@@ -645,12 +734,46 @@ class DeltaControlApp:
                 )
                 self.table.see(row_id)
 
-        if elapsed <= self.monitor_sample_times[-1] + 1.0:
-            self.monitor_after_id = self.root.after(
-                100,
-                self._monitor_execution_actual,
+        t_end = self.monitor_sample_times[-1]
+
+        if elapsed <= t_end:
+            # Phase 1 — trajectory dang chay
+            self.monitor_after_id = self.root.after(100, self._monitor_execution_actual)
+            return
+
+        # Phase 2 — trajectory da het, kiem tra hoi tu
+        actual_xyz = self.node.feedback_xyz
+        final_p    = self.last_target
+        e_mm       = None
+
+        if actual_xyz is not None and final_p is not None:
+            e_mm = math.dist(actual_xyz, final_p) * 1000.0
+            if e_mm <= self.settle_tol_mm:
+                self.settle_count += 1
+            else:
+                self.settle_count = 0
+
+            if self.settle_count >= 5:
+                self.status.set(
+                    f"Hoan thanh — da hoi tu (e={e_mm:.2f} mm, "
+                    f"t={elapsed:.1f}s / ke hoach {t_end:.1f}s)"
+                )
+                self.monitor_after_id = None
+                return
+
+        if elapsed <= t_end + self.settle_timeout_s:
+            e_str = f"{e_mm:.1f} mm" if e_mm is not None else "?"
+            remaining = int(t_end + self.settle_timeout_s - elapsed)
+            self.status.set(
+                f"Dang hoi tu... e={e_str}  (timeout con {remaining}s)"
             )
+            self.monitor_after_id = self.root.after(100, self._monitor_execution_actual)
         else:
+            e_str = f"{e_mm:.1f} mm" if e_mm is not None else "?"
+            self.status.set(
+                f"Timeout — chua hoi tu trong {self.settle_timeout_s:.0f}s "
+                f"(e={e_str})"
+            )
             self.monitor_after_id = None
 
     def _plan_from_fields(self):
@@ -1070,6 +1193,182 @@ class DeltaControlApp:
         self._publish(samples)
         return time_value
 
+    def _plan_circle_waypoints(self, center_m, radius_m, plane, duration, n_waypoints, start_q=None):
+        cx, cy, cz = center_m
+        r = radius_m
+        dt = duration / (n_waypoints - 1)
+        samples = []
+        prev_q = start_q
+
+        for i in range(n_waypoints):
+            tau = i / (n_waypoints - 1)
+            tau2, tau3, tau4, tau5 = tau**2, tau**3, tau**4, tau**5
+            blend      = 10.0*tau3 - 15.0*tau4 + 6.0*tau5
+            blend_dot  = (30.0*tau2 - 60.0*tau3 + 30.0*tau4) / duration
+            blend_ddot = (60.0*tau  - 180.0*tau2 + 120.0*tau3) / (duration**2)
+
+            angle      = 2.0 * math.pi * blend
+            angle_dot  = 2.0 * math.pi * blend_dot
+            angle_ddot = 2.0 * math.pi * blend_ddot
+
+            cos_a = math.cos(angle)
+            sin_a = math.sin(angle)
+
+            if plane == "XY":
+                p = (cx + r*cos_a, cy + r*sin_a, cz)
+                p_dot = (-r*angle_dot*sin_a, r*angle_dot*cos_a, 0.0)
+                p_ddot = (
+                    -r*(angle_ddot*sin_a + angle_dot**2*cos_a),
+                    r*(angle_ddot*cos_a  - angle_dot**2*sin_a),
+                    0.0,
+                )
+            elif plane == "XZ":
+                p = (cx + r*cos_a, cy, cz + r*sin_a)
+                p_dot = (-r*angle_dot*sin_a, 0.0, r*angle_dot*cos_a)
+                p_ddot = (
+                    -r*(angle_ddot*sin_a + angle_dot**2*cos_a),
+                    0.0,
+                    r*(angle_ddot*cos_a  - angle_dot**2*sin_a),
+                )
+            else:  # YZ
+                p = (cx, cy + r*cos_a, cz + r*sin_a)
+                p_dot = (0.0, -r*angle_dot*sin_a, r*angle_dot*cos_a)
+                p_ddot = (
+                    0.0,
+                    -r*(angle_ddot*sin_a + angle_dot**2*cos_a),
+                    r*(angle_ddot*cos_a  - angle_dot**2*sin_a),
+                )
+
+            q = self.solver.inverse_kinematics(*p, preferred=prev_q)
+            prev_q = q
+
+            samples.append({
+                "index": i,
+                "t": tau * duration,
+                "tau": tau,
+                "p": p,
+                "p_dot": p_dot,
+                "p_ddot": p_ddot,
+                "q": q,
+                "q_dot": (0.0, 0.0, 0.0),
+                "q_ddot": (0.0, 0.0, 0.0),
+            })
+
+        for k in range(n_waypoints):
+            lo = max(0, k - 1)
+            hi = min(n_waypoints - 1, k + 1)
+            span = (hi - lo) * dt
+            samples[k]["q_dot"] = tuple(
+                (samples[hi]["q"][j] - samples[lo]["q"][j]) / span for j in range(3)
+            )
+        for k in range(n_waypoints):
+            lo = max(0, k - 1)
+            hi = min(n_waypoints - 1, k + 1)
+            span = (hi - lo) * dt
+            samples[k]["q_ddot"] = tuple(
+                (samples[hi]["q_dot"][j] - samples[lo]["q_dot"][j]) / span for j in range(3)
+            )
+
+        samples[0]["q_dot"]   = (0.0, 0.0, 0.0)
+        samples[0]["q_ddot"]  = (0.0, 0.0, 0.0)
+        samples[-1]["q_dot"]  = (0.0, 0.0, 0.0)
+        samples[-1]["q_ddot"] = (0.0, 0.0, 0.0)
+        return samples
+
+    def _build_circle_trajectory(self):
+        cx = float(self.circle_cx.get()) / 1000.0
+        cy = float(self.circle_cy.get()) / 1000.0
+        cz = float(self.circle_cz.get()) / 1000.0
+        r  = float(self.circle_radius.get()) / 1000.0
+        duration = float(self.circle_duration.get())
+        n        = int(self.circle_n.get())
+        plane    = self.circle_plane.get()
+
+        if r <= 0.0:
+            raise ValueError("Ban kinh phai > 0 mm")
+        if n < 3:
+            raise ValueError("So waypoint phai >= 3")
+        if duration <= 0.0:
+            raise ValueError("Thoi gian phai > 0 s")
+
+        if plane == "XY":
+            circle_start = (cx + r, cy, cz)
+        elif plane == "XZ":
+            circle_start = (cx + r, cy, cz)
+        else:  # YZ
+            circle_start = (cx, cy + r, cz)
+
+        current  = self._current_point()
+        actual_q = self.node.feedback_theta
+        dist     = math.dist(current, circle_start)
+        t_trans  = max(3.0, dist / 0.025)
+        n_trans  = max(31, int(round(t_trans * n / duration)))
+
+        transition = self.solver.generate_joint_trajectory(
+            p0=current,
+            p1=circle_start,
+            duration=t_trans,
+            n_waypoints=n_trans,
+            preferred_start=actual_q,
+        )
+
+        if actual_q is not None:
+            offsets = tuple(actual_q[i] - transition[0]["q"][i] for i in range(3))
+            for sample in transition:
+                tau = sample["tau"]
+                tau2, tau3, tau4, tau5 = tau**2, tau**3, tau**4, tau**5
+                blend     = 10.0*tau3 - 15.0*tau4 + 6.0*tau5
+                blend_dot = (30.0*tau2 - 60.0*tau3 + 30.0*tau4) / t_trans
+                sample["q"] = tuple(
+                    sample["q"][i] + (1.0 - blend) * offsets[i] for i in range(3)
+                )
+                sample["q_dot"] = tuple(
+                    sample["q_dot"][i] - blend_dot * offsets[i] for i in range(3)
+                )
+
+        circle_samples = self._plan_circle_waypoints(
+            (cx, cy, cz), r, plane, duration, n, start_q=transition[-1]["q"]
+        )
+
+        t_off   = transition[-1]["t"]
+        idx_off = len(transition)
+        for k, s in enumerate(circle_samples):
+            s["t"]    += t_off
+            s["index"] = idx_off + k
+
+        self.last_target = circle_start
+        return list(transition) + circle_samples
+
+    def _plan_circle_from_ui(self):
+        try:
+            samples = self._build_circle_trajectory()
+            self.last_samples = samples
+            self._show_samples(samples)
+            r = float(self.circle_radius.get())
+            T = float(self.circle_duration.get())
+            self.status.set(
+                f"Da lap: tron R={r:.0f}mm, T={T:.1f}s, tong {len(samples)} waypoint"
+            )
+            self.summary.set(f"Quy dao tron: R={r:.0f}mm, T={T:.1f}s")
+        except (ValueError, DeltaIKError) as error:
+            messagebox.showerror("Khong lap duoc quy dao tron", str(error))
+
+    def _execute_circle(self):
+        try:
+            samples = self._build_circle_trajectory()
+            self.last_samples = samples
+            self._show_samples(samples)
+            self._publish(samples)
+            r     = float(self.circle_radius.get())
+            T     = float(self.circle_duration.get())
+            total = samples[-1]["t"]
+            self.status.set(
+                f"Da gui: tron R={r:.0f}mm, T_tron={T:.1f}s, tong={total:.1f}s"
+            )
+            self.summary.set(f"Quy dao tron: R={r:.0f}mm, T={T:.1f}s")
+        except (ValueError, DeltaIKError) as error:
+            messagebox.showerror("Khong chay duoc quy dao tron", str(error))
+
     def _export_csv(self):
         if not self.last_samples:
             messagebox.showwarning("Chua co du lieu", "Hay lap quy dao truoc.")
@@ -1079,19 +1378,62 @@ class DeltaControlApp:
         path = output_dir / f"delta_trajectory_{datetime.now():%Y%m%d_%H%M%S}.csv"
         with path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.writer(stream)
-            writer.writerow(
-                ["index", "t", "x", "y", "z", "q1", "q2", "q3", "qd1", "qd2", "qd3"]
-            )
+            writer.writerow([
+                "index", "t_s",
+                "x_ref_mm", "x_act_mm", "y_ref_mm", "y_act_mm", "z_ref_mm", "z_act_mm",
+                "v_ref_mm/s", "v_act_mm/s",
+                "q1_ref_deg", "q1_act_deg", "q2_ref_deg", "q2_act_deg", "q3_ref_deg", "q3_act_deg",
+                "qd1_ref_deg/s", "qd1_act_deg/s", "qd2_ref_deg/s", "qd2_act_deg/s",
+                "qd3_ref_deg/s", "qd3_act_deg/s",
+                "e_xyz_mm", "e_q_deg",
+            ])
             for sample in self.last_samples:
-                writer.writerow(
-                    [
-                        sample["index"],
-                        sample["t"],
-                        *sample["p"],
-                        *sample["q"],
-                        *sample["q_dot"],
-                    ]
-                )
+                p   = sample["p"]
+                q   = sample["q"]
+                qd  = sample.get("q_dot", (0.0, 0.0, 0.0))
+                pd  = sample.get("p_dot", (0.0, 0.0, 0.0))
+                v_ref = math.sqrt(sum(v * v for v in pd)) * 1000.0
+
+                axyz  = sample.get("actual_xyz")
+                ath   = sample.get("actual_theta")
+                av    = sample.get("actual_v_xyz")
+                aqd   = sample.get("actual_q_dot")
+
+                def mm(v):   return f"{v * 1000.0:.4f}"
+                def deg(v):  return f"{math.degrees(v):.4f}"
+                def f4(v):   return f"{v:.4f}"
+
+                x_act = mm(axyz[0]) if axyz else ""
+                y_act = mm(axyz[1]) if axyz else ""
+                z_act = mm(axyz[2]) if axyz else ""
+                v_act = f4(av * 1000.0) if av is not None else ""
+
+                q1a = deg(ath[0]) if ath else ""
+                q2a = deg(ath[1]) if ath else ""
+                q3a = deg(ath[2]) if ath else ""
+
+                qd1a = deg(aqd[0]) if aqd else ""
+                qd2a = deg(aqd[1]) if aqd else ""
+                qd3a = deg(aqd[2]) if aqd else ""
+
+                e_xyz = ""
+                e_q   = ""
+                if axyz:
+                    e_xyz = f4(math.sqrt(sum((axyz[i] - p[i]) ** 2 for i in range(3))) * 1000.0)
+                if ath:
+                    e_q = f4(max(
+                        abs(math.degrees(self.solver.normalize_angle(ath[i] - q[i])))
+                        for i in range(3)
+                    ))
+
+                writer.writerow([
+                    sample["index"], f4(sample["t"]),
+                    mm(p[0]), x_act, mm(p[1]), y_act, mm(p[2]), z_act,
+                    f4(v_ref), v_act,
+                    deg(q[0]), q1a, deg(q[1]), q2a, deg(q[2]), q3a,
+                    deg(qd[0]), qd1a, deg(qd[1]), qd2a, deg(qd[2]), qd3a,
+                    e_xyz, e_q,
+                ])
         self.status.set(f"Da xuat CSV: {path}")
 
     def _spin_ros(self):

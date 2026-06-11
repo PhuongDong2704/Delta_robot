@@ -25,15 +25,15 @@ echo
 
 cd "${ROOT_DIR}"
 
-if [ ! -f /opt/ros/jazzy/setup.bash ]; then
-  echo "[ERROR] Chua cai ROS 2 Jazzy."
-  echo "Hay cai ROS 2 Jazzy truoc roi chay lai file nay."
+if [ ! -f /opt/ros/humble/setup.bash ]; then
+  echo "[ERROR] Chua cai ROS 2 Humble."
+  echo "Hay cai ROS 2 Humble truoc roi chay lai file nay."
   pause_window
   exit 1
 fi
 
-echo "[INFO] Source ROS 2 Jazzy..."
-source /opt/ros/jazzy/setup.bash
+echo "[INFO] Source ROS 2 Humble..."
+source /opt/ros/humble/setup.bash
 
 echo "[INFO] Kiem tra cac package can thiet..."
 
@@ -50,14 +50,12 @@ check_pkg python3-tk
 check_pkg python3-numpy
 check_pkg python3-scipy
 check_pkg python3-matplotlib
-check_pkg ros-jazzy-ros-gz
-check_pkg ros-jazzy-ros-gz-sim
-check_pkg ros-jazzy-ros-gz-bridge
-check_pkg gz-harmonic
-check_pkg libgz-sim8-dev
-check_pkg libgz-plugin2-dev
-check_pkg libgz-transport13-dev
-check_pkg libgz-msgs10-dev
+check_pkg ros-humble-ros-ign-bridge
+check_pkg ros-humble-ros-ign-gazebo
+check_pkg libignition-gazebo6-dev
+check_pkg libignition-plugin1-dev
+check_pkg libignition-transport11-dev
+check_pkg libignition-msgs8-dev
 
 if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
   echo

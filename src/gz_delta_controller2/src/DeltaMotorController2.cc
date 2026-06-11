@@ -4,19 +4,19 @@
 #include <chrono>
 #include <cmath>
 
-#include <gz/math/Pose3.hh>
+#include <ignition/math/Pose3.hh>
 
-#include <gz/plugin/Register.hh>
+#include <ignition/plugin/Register.hh>
 
-#include <gz/sim/Util.hh>
+#include <ignition/gazebo/Util.hh>
 
-#include <gz/sim/components/Joint.hh>
-#include <gz/sim/components/JointForceCmd.hh>
-#include <gz/sim/components/JointPosition.hh>
-#include <gz/sim/components/JointVelocity.hh>
+#include <ignition/gazebo/components/Joint.hh>
+#include <ignition/gazebo/components/JointForceCmd.hh>
+#include <ignition/gazebo/components/JointPosition.hh>
+#include <ignition/gazebo/components/JointVelocity.hh>
 
-using namespace gz;
-using namespace sim;
+using namespace ignition;
+using namespace gazebo;
 
 namespace gz_delta_controller2
 {
@@ -31,7 +31,7 @@ void DeltaMotorController2::Configure(
 
   if (!this->model_.Valid(_ecm))
   {
-    gzerr << "DeltaMotorController2 must be attached to a model.\n";
+    ignerr << "DeltaMotorController2 must be attached to a model.\n";
     return;
   }
 
@@ -57,7 +57,7 @@ void DeltaMotorController2::Configure(
 
     if (this->joint_entities_[i] == kNullEntity)
     {
-      gzerr << "Cannot find joint [" << this->joint_names_[i] << "].\n";
+      ignerr << "Cannot find joint [" << this->joint_names_[i] << "].\n";
       return;
     }
 
@@ -90,14 +90,14 @@ void DeltaMotorController2::Configure(
 
   if (this->base_entity_ == kNullEntity)
   {
-    gzerr << "Cannot find link [base_link]. XYZ feedback will use world frame.\n";
+    ignerr << "Cannot find link [base_link]. XYZ feedback will use world frame.\n";
   }
 
   this->endlink_entity_ = this->model_.LinkByName(_ecm, "end");
 
   if (this->endlink_entity_ == kNullEntity)
   {
-    gzerr << "Cannot find link [end]. XYZ feedback will not work.\n";
+    ignerr << "Cannot find link [end]. XYZ feedback will not work.\n";
   }
 
   // Old direct q-only targets
@@ -122,9 +122,9 @@ void DeltaMotorController2::Configure(
     &DeltaMotorController2::OnJointReference,
     this);
 
-  gzmsg << "Controller2 subscribe /delta_robot/joint_ref_gz ok="
-        << (joint_ref_sub_ok ? "true" : "false")
-        << "\n";
+  ignmsg << "Controller2 subscribe /delta_robot/joint_ref_gz ok="
+         << (joint_ref_sub_ok ? "true" : "false")
+         << "\n";
 
   // Full joint trajectory reference
   const bool traj_sub_ok = this->gz_node_.Subscribe(
@@ -132,32 +132,32 @@ void DeltaMotorController2::Configure(
     &DeltaMotorController2::OnJointTrajectory,
     this);
 
-  gzmsg << "Controller2 subscribe /delta_robot/joint_trajectory_gz ok="
-        << (traj_sub_ok ? "true" : "false")
-        << "\n";
+  ignmsg << "Controller2 subscribe /delta_robot/joint_trajectory_gz ok="
+         << (traj_sub_ok ? "true" : "false")
+         << "\n";
 
   this->theta_feedback_pubs_[0] =
-    this->gz_node_.Advertise<gz::msgs::Double>(
+    this->gz_node_.Advertise<ignition::msgs::Double>(
       "/delta_robot/feedback/theta1_gz");
 
   this->theta_feedback_pubs_[1] =
-    this->gz_node_.Advertise<gz::msgs::Double>(
+    this->gz_node_.Advertise<ignition::msgs::Double>(
       "/delta_robot/feedback/theta2_gz");
 
   this->theta_feedback_pubs_[2] =
-    this->gz_node_.Advertise<gz::msgs::Double>(
+    this->gz_node_.Advertise<ignition::msgs::Double>(
       "/delta_robot/feedback/theta3_gz");
 
   this->xyz_feedback_pubs_[0] =
-    this->gz_node_.Advertise<gz::msgs::Double>(
+    this->gz_node_.Advertise<ignition::msgs::Double>(
       "/delta_robot/feedback/x_gz");
 
   this->xyz_feedback_pubs_[1] =
-    this->gz_node_.Advertise<gz::msgs::Double>(
+    this->gz_node_.Advertise<ignition::msgs::Double>(
       "/delta_robot/feedback/y_gz");
 
   this->xyz_feedback_pubs_[2] =
-    this->gz_node_.Advertise<gz::msgs::Double>(
+    this->gz_node_.Advertise<ignition::msgs::Double>(
       "/delta_robot/feedback/z_gz");
 
   for (std::size_t i = 0; i < 3; ++i)
@@ -165,37 +165,37 @@ void DeltaMotorController2::Configure(
     const std::string index = std::to_string(i + 1);
 
     this->error_debug_pubs_[i] =
-      this->gz_node_.Advertise<gz::msgs::Double>(
+      this->gz_node_.Advertise<ignition::msgs::Double>(
         "/delta_robot/debug/error" + index + "_gz");
 
     this->omega_debug_pubs_[i] =
-      this->gz_node_.Advertise<gz::msgs::Double>(
+      this->gz_node_.Advertise<ignition::msgs::Double>(
         "/delta_robot/debug/omega" + index + "_gz");
 
     this->torque_raw_debug_pubs_[i] =
-      this->gz_node_.Advertise<gz::msgs::Double>(
+      this->gz_node_.Advertise<ignition::msgs::Double>(
         "/delta_robot/debug/torque_raw" + index + "_gz");
 
     this->torque_cmd_debug_pubs_[i] =
-      this->gz_node_.Advertise<gz::msgs::Double>(
+      this->gz_node_.Advertise<ignition::msgs::Double>(
         "/delta_robot/debug/torque_cmd" + index + "_gz");
 
     this->saturated_debug_pubs_[i] =
-      this->gz_node_.Advertise<gz::msgs::Double>(
+      this->gz_node_.Advertise<ignition::msgs::Double>(
         "/delta_robot/debug/saturated" + index + "_gz");
   }
 
   this->configured_ = true;
 
-  gzmsg << "DeltaMotorController2 loaded for model ["
-        << this->model_.Name(_ecm) << "].\n";
+  ignmsg << "DeltaMotorController2 loaded for model ["
+         << this->model_.Name(_ecm) << "].\n";
 
-  gzmsg << "PID2: kp=" << this->kp_
-        << ", ki=" << this->ki_
-        << ", kd=" << this->kd_
-        << ", ka=" << this->ka_
-        << ", torque_limit=" << this->torque_limit_
-        << "\n";
+  ignmsg << "PID2: kp=" << this->kp_
+         << ", ki=" << this->ki_
+         << ", kd=" << this->kd_
+         << ", ka=" << this->ka_
+         << ", torque_limit=" << this->torque_limit_
+         << "\n";
 }
 
 void DeltaMotorController2::PreUpdate(
@@ -252,7 +252,7 @@ void DeltaMotorController2::PreUpdate(
 
     this->targets_initialized_ = true;
 
-    gzmsg << "Initial motor targets set to current joint positions.\n";
+    ignmsg << "Initial motor targets set to current joint positions.\n";
   }
 
   {
@@ -264,9 +264,11 @@ void DeltaMotorController2::PreUpdate(
       this->trajectory_active_ = true;
       this->trajectory_received_ = false;
       this->last_segment_index_ = 0;
+      this->integrals_ = {0.0, 0.0, 0.0};
+      this->saturation_count_ = {0, 0, 0};
 
-      gzmsg << "Trajectory started at sim_time="
-            << this->trajectory_sim_start_ << "\n";
+      ignmsg << "Trajectory started at sim_time="
+             << this->trajectory_sim_start_ << "\n";
     }
 
     if (this->trajectory_active_)
@@ -296,12 +298,12 @@ void DeltaMotorController2::PreUpdate(
         this->velocity_targets_ = {0.0, 0.0, 0.0};
         this->acceleration_targets_ = {0.0, 0.0, 0.0};
 
-        gzmsg << "Trajectory sampling finished. Holding final target.\n";
+        ignmsg << "Trajectory sampling finished. Holding final target.\n";
 
-        gzmsg << "Saturation count: "
-              << this->saturation_count_[0] << ", "
-              << this->saturation_count_[1] << ", "
-              << this->saturation_count_[2] << "\n";
+        ignmsg << "Saturation count: "
+               << this->saturation_count_[0] << ", "
+               << this->saturation_count_[1] << ", "
+               << this->saturation_count_[2] << "\n";
       }
     }
   }
@@ -348,8 +350,6 @@ void DeltaMotorController2::PreUpdate(
     const double position_error = theta_target - theta_current;
     const double velocity_error = omega_target - omega_current;
 
-    this->integrals_[i] += position_error * dt;
-
     const double torque_raw =
       this->kp_ * position_error +
       this->kd_ * velocity_error +
@@ -361,9 +361,16 @@ void DeltaMotorController2::PreUpdate(
       -this->torque_limit_,
       this->torque_limit_);
 
+    // Anti-windup: chỉ tích phân khi không bị bão hòa
+    const bool saturated_now =
+      std::abs(torque_cmd) >= 0.98 * this->torque_limit_;
+    if (!saturated_now)
+    {
+      this->integrals_[i] += position_error * dt;
+    }
+
     force_comp->Data()[0] = torque_cmd;
 
-    // Count torque saturation on every PreUpdate step.
     const bool saturated =
       std::abs(torque_cmd) >= 0.98 * this->torque_limit_;
 
@@ -374,11 +381,11 @@ void DeltaMotorController2::PreUpdate(
 
     if (this->feedback_counter_ % this->feedback_decimation_ == 0)
     {
-      gz::msgs::Double error_msg;
-      gz::msgs::Double omega_msg;
-      gz::msgs::Double torque_raw_msg;
-      gz::msgs::Double torque_cmd_msg;
-      gz::msgs::Double saturated_msg;
+      ignition::msgs::Double error_msg;
+      ignition::msgs::Double omega_msg;
+      ignition::msgs::Double torque_raw_msg;
+      ignition::msgs::Double torque_cmd_msg;
+      ignition::msgs::Double saturated_msg;
 
       error_msg.set_data(position_error);
       omega_msg.set_data(omega_current);
@@ -407,7 +414,7 @@ void DeltaMotorController2::PreUpdate(
       if (!pos_comp || pos_comp->Data().empty())
         continue;
 
-      gz::msgs::Double theta_msg;
+      ignition::msgs::Double theta_msg;
       theta_msg.set_data(pos_comp->Data()[0]);
 
       this->theta_feedback_pubs_[i].Publish(theta_msg);
@@ -427,9 +434,9 @@ void DeltaMotorController2::PreUpdate(
 
       const auto p = tcp_base_pose.Pos();
 
-      gz::msgs::Double x_msg;
-      gz::msgs::Double y_msg;
-      gz::msgs::Double z_msg;
+      ignition::msgs::Double x_msg;
+      ignition::msgs::Double y_msg;
+      ignition::msgs::Double z_msg;
 
       x_msg.set_data(p.X());
       y_msg.set_data(p.Y());
@@ -442,7 +449,7 @@ void DeltaMotorController2::PreUpdate(
   }
 }
 
-void DeltaMotorController2::OnTarget1(const gz::msgs::Double &_msg)
+void DeltaMotorController2::OnTarget1(const ignition::msgs::Double &_msg)
 {
   std::lock_guard<std::mutex> lock(this->mutex_);
 
@@ -454,7 +461,7 @@ void DeltaMotorController2::OnTarget1(const gz::msgs::Double &_msg)
   this->acceleration_targets_[0] = 0.0;
 }
 
-void DeltaMotorController2::OnTarget2(const gz::msgs::Double &_msg)
+void DeltaMotorController2::OnTarget2(const ignition::msgs::Double &_msg)
 {
   std::lock_guard<std::mutex> lock(this->mutex_);
 
@@ -466,7 +473,7 @@ void DeltaMotorController2::OnTarget2(const gz::msgs::Double &_msg)
   this->acceleration_targets_[1] = 0.0;
 }
 
-void DeltaMotorController2::OnTarget3(const gz::msgs::Double &_msg)
+void DeltaMotorController2::OnTarget3(const ignition::msgs::Double &_msg)
 {
   std::lock_guard<std::mutex> lock(this->mutex_);
 
@@ -479,12 +486,12 @@ void DeltaMotorController2::OnTarget3(const gz::msgs::Double &_msg)
 }
 
 void DeltaMotorController2::OnJointReference(
-  const gz::msgs::Double_V &_msg)
+  const ignition::msgs::Double_V &_msg)
 {
   if (_msg.data_size() < 6)
   {
-    gzerr << "Joint reference rejected. Need at least "
-          << "[q1,q2,q3,qd1,qd2,qd3].\n";
+    ignerr << "Joint reference rejected. Need at least "
+           << "[q1,q2,q3,qd1,qd2,qd3].\n";
     return;
   }
 
@@ -509,17 +516,16 @@ void DeltaMotorController2::OnJointReference(
     this->acceleration_targets_ = {0.0, 0.0, 0.0};
   }
 
-  // Direct references are jog commands and override any running trajectory.
   this->trajectory_received_ = false;
   this->trajectory_active_ = false;
   this->joint_ref_mode_ = true;
 }
 
 void DeltaMotorController2::OnJointTrajectory(
-  const gz::msgs::Double_V &_msg)
+  const ignition::msgs::Double_V &_msg)
 {
-  gzmsg << "OnJointTrajectory callback triggered. data_size="
-        << _msg.data_size() << "\n";
+  ignmsg << "OnJointTrajectory callback triggered. data_size="
+         << _msg.data_size() << "\n";
 
   // New format:
   // data[0] = trajectory_id
@@ -534,7 +540,7 @@ void DeltaMotorController2::OnJointTrajectory(
 
   if (_msg.data_size() < 12)
   {
-    gzerr << "Joint trajectory rejected: message too short.\n";
+    ignerr << "Joint trajectory rejected: message too short.\n";
     return;
   }
 
@@ -543,7 +549,7 @@ void DeltaMotorController2::OnJointTrajectory(
 
   if (n < 2)
   {
-    gzerr << "Joint trajectory rejected: N must be >= 2.\n";
+    ignerr << "Joint trajectory rejected: N must be >= 2.\n";
     return;
   }
 
@@ -551,9 +557,9 @@ void DeltaMotorController2::OnJointTrajectory(
 
   if (_msg.data_size() < expected_size)
   {
-    gzerr << "Joint trajectory rejected: expected "
-          << expected_size << " values, got "
-          << _msg.data_size() << ".\n";
+    ignerr << "Joint trajectory rejected: expected "
+           << expected_size << " values, got "
+           << _msg.data_size() << ".\n";
     return;
   }
 
@@ -562,8 +568,8 @@ void DeltaMotorController2::OnJointTrajectory(
 
     if (trajectory_id == this->last_trajectory_id_)
     {
-      gzmsg << "Duplicate trajectory ignored: id="
-            << trajectory_id << "\n";
+      ignmsg << "Duplicate trajectory ignored: id="
+             << trajectory_id << "\n";
       return;
     }
 
@@ -612,15 +618,13 @@ void DeltaMotorController2::OnJointTrajectory(
 
   this->trajectory_received_ = true;
   this->trajectory_active_ = false;
-
-  // Bật mode trajectory để topic q-only cũ không ghi đè.
   this->joint_ref_mode_ = true;
 
-  gzmsg << "Received full joint trajectory: id="
-        << trajectory_id
-        << ", N=" << this->trajectory_.size()
-        << ", duration=" << this->trajectory_duration_
-        << " s.\n";
+  ignmsg << "Received full joint trajectory: id="
+         << trajectory_id
+         << ", N=" << this->trajectory_.size()
+         << ", duration=" << this->trajectory_duration_
+         << " s.\n";
 }
 
 bool DeltaMotorController2::SampleTrajectory(
@@ -698,12 +702,12 @@ double DeltaMotorController2::Clamp(
 
 }  // namespace gz_delta_controller2
 
-GZ_ADD_PLUGIN(
+IGNITION_ADD_PLUGIN(
   gz_delta_controller2::DeltaMotorController2,
-  gz::sim::System,
+  ignition::gazebo::System,
   gz_delta_controller2::DeltaMotorController2::ISystemConfigure,
   gz_delta_controller2::DeltaMotorController2::ISystemPreUpdate)
 
-GZ_ADD_PLUGIN_ALIAS(
+IGNITION_ADD_PLUGIN_ALIAS(
   gz_delta_controller2::DeltaMotorController2,
-  "gz::sim::systems::DeltaMotorController2")
+  "ignition::gazebo::systems::DeltaMotorController2")

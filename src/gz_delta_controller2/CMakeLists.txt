@@ -7,10 +7,10 @@ endif()
 
 find_package(ament_cmake REQUIRED)
 
-find_package(gz-sim8 REQUIRED)
-find_package(gz-plugin2 REQUIRED)
-find_package(gz-transport13 REQUIRED)
-find_package(gz-msgs10 REQUIRED)
+find_package(ignition-gazebo6 REQUIRED)
+find_package(ignition-plugin1 REQUIRED)
+find_package(ignition-transport11 REQUIRED)
+find_package(ignition-msgs8 REQUIRED)
 
 add_library(gz_delta_controller2 SHARED
   src/DeltaMotorController2.cc
@@ -23,10 +23,10 @@ target_include_directories(gz_delta_controller2
 )
 
 target_link_libraries(gz_delta_controller2
-  gz-sim8::gz-sim8
-  gz-plugin2::gz-plugin2
-  gz-transport13::gz-transport13
-  gz-msgs10::gz-msgs10
+  ignition-gazebo6::core
+  ignition-plugin1::core
+  ignition-transport11::ignition-transport11
+  ignition-msgs8::ignition-msgs8
 )
 
 install(

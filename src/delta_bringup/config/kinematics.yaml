@@ -1,0 +1,28 @@
+# Thong so hinh hoc robot Delta 4DOF.
+# Tat ca don vi: met (m) va radian (rad).
+# File nay duoc doc boi delta_control_gui node qua ROS 2 parameters.
+
+/delta_control_gui:
+  ros__parameters:
+    # Ban kinh tu tam base den khop motor (m)
+    rb: 0.130
+
+    # Ban kinh tu tam end-effector den khop cau (m)
+    rp: 0.0238676
+
+    # Chieu dai canh tay tren - upper arm (m)
+    l1: 0.080
+
+    # Chieu dai canh tay duoi - forearm (m)
+    l2: 0.39485
+
+    # Vi tri HOME trong toa do Cartesian (m)
+    home_x: 0.0
+    home_y: 0.0
+    home_z: -0.361867
+
+    # Do cao mat phang motor so voi base_link (m, am vi motor nam duoi base)
+    motor_plane_z: -0.020
+
+    # Offset calibration goc motor (rad) - goc joint khi end-effector o HOME
+    motor_offset: 0.0813412

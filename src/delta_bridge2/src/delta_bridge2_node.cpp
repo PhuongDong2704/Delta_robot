@@ -7,8 +7,8 @@
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 
-#include <gz/transport/Node.hh>
-#include <gz/msgs/double_v.pb.h>
+#include <ignition/transport/Node.hh>
+#include <ignition/msgs/double_v.pb.h>
 
 class DeltaBridge2Node : public rclcpp::Node
 {
@@ -17,7 +17,7 @@ public:
   : Node("delta_bridge2_node")
   {
     this->joint_ref_pub_ =
-      this->gz_node_.Advertise<gz::msgs::Double_V>(
+      this->gz_node_.Advertise<ignition::msgs::Double_V>(
         "/delta_robot/joint_ref_gz");
 
     this->joint_ref_sub_ =
@@ -30,7 +30,7 @@ public:
           std::placeholders::_1));
 
     this->joint_traj_pub_ =
-      this->gz_node_.Advertise<gz::msgs::Double_V>(
+      this->gz_node_.Advertise<ignition::msgs::Double_V>(
         "/delta_robot/joint_trajectory_gz");
 
     this->joint_traj_sub_ =
@@ -61,7 +61,7 @@ private:
       return;
     }
 
-    gz::msgs::Double_V gz_msg;
+    ignition::msgs::Double_V gz_msg;
 
     for (const auto &value : msg->data)
     {
@@ -122,7 +122,7 @@ private:
       return;
     }
 
-    gz::msgs::Double_V gz_msg;
+    ignition::msgs::Double_V gz_msg;
 
     for (const auto &value : msg->data)
     {
@@ -160,10 +160,10 @@ private:
   }
 
 private:
-  gz::transport::Node gz_node_;
+  ignition::transport::Node gz_node_;
 
-  gz::transport::Node::Publisher joint_ref_pub_;
-  gz::transport::Node::Publisher joint_traj_pub_;
+  ignition::transport::Node::Publisher joint_ref_pub_;
+  ignition::transport::Node::Publisher joint_traj_pub_;
 
   rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr
     joint_ref_sub_;

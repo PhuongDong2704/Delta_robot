@@ -49,8 +49,8 @@ class DeltaKinematics2:
 
         self.phis = (
             0.0,
-            2.0 * math.pi / 3.0,
             -2.0 * math.pi / 3.0,
+            2.0 * math.pi / 3.0,
         )
 
     @staticmethod

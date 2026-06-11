@@ -5,15 +5,14 @@
 #include <memory>
 #include <string>
 
-#include "gz/sim/Model.hh"
-#include "gz/sim/System.hh"
+#include "ignition/gazebo/Model.hh"
+#include "ignition/gazebo/System.hh"
 
-namespace gz
+namespace ignition
 {
-namespace sim
+namespace gazebo
 {
-// Inline bracket to help doxygen filtering.
-inline namespace GZ_SIM_VERSION_NAMESPACE {
+inline namespace IGNITION_GAZEBO_VERSION_NAMESPACE {
 namespace systems
 {
   /// \brief A system that initially attaches two links via a fixed joint
@@ -21,11 +20,11 @@ namespace systems
   /// ## System Parameters
   ///
   /// - `<parent>`: Name of the link that will be considered the parent.
-  ///   Can use submodel notation in the form "sub_model::link" or 
+  ///   Can use submodel notation in the form "sub_model::link" or
   ///   "sub_model::subsub_model::link" for nested submodels.
   ///
   /// - `<child>`: Name of the link that will be considered the child.
-  ///   Can use submodel notation in the form "sub_model::link" or 
+  ///   Can use submodel notation in the form "sub_model::link" or
   ///   "sub_model::subsub_model::link" for nested submodels.
 
   class AttachLinks
@@ -44,8 +43,8 @@ namespace systems
 
     /// Documentation inherited
     public: void PreUpdate(
-                const gz::sim::UpdateInfo &_info,
-                gz::sim::EntityComponentManager &_ecm) final;
+                const ignition::gazebo::UpdateInfo &_info,
+                ignition::gazebo::EntityComponentManager &_ecm) final;
 
     /// \brief The model associated with this system.
     private: Model model;

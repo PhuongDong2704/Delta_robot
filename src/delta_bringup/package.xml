@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd"
+             schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>delta_bringup</name>
+  <version>0.1.0</version>
+  <description>Launch files and configuration for the Delta 4DOF robot simulation.
+    Entry point: ros2 launch delta_bringup delta_robot.launch.py</description>
+  <maintainer email="meoutunu@gmail.com">phuongdong</maintainer>
+  <license>BSD-3-Clause</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>descripe</exec_depend>
+  <exec_depend>delta_bridge2</exec_depend>
+  <exec_depend>gz_delta_controller2</exec_depend>
+  <exec_depend>delta_control</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

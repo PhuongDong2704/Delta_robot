@@ -5,11 +5,12 @@
   <name>delta_control</name>
   <version>0.1.0</version>
   <description>Cartesian jog and trajectory GUI for the descripe Delta robot.</description>
-  <maintainer email="tuan@todo.todo">tuan</maintainer>
+  <maintainer email="meoutunu@gmail.com">phuongdong</maintainer>
   <license>BSD-3-Clause</license>
 
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>python3-matplotlib</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-scipy</exec_depend>

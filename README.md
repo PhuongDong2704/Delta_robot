@@ -2,7 +2,7 @@
 
 ## Cách mở chương trình
 
-Project này dùng ROS 2 Jazzy và Gazebo để chạy mô phỏng robot Delta 4DOF.
+Project này dùng ROS 2 Humble và Ignition Gazebo Fortress để chạy mô phỏng robot Delta 4DOF.
 
 ---
 

@@ -9,8 +9,8 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 
-find_package(gz-transport13 REQUIRED)
-find_package(gz-msgs10 REQUIRED)
+find_package(ignition-transport11 REQUIRED)
+find_package(ignition-msgs8 REQUIRED)
 
 # =====================================================
 # Main bridge:
@@ -26,8 +26,8 @@ ament_target_dependencies(delta_bridge2_node
 )
 
 target_link_libraries(delta_bridge2_node
-  gz-transport13::gz-transport13
-  gz-msgs10::gz-msgs10
+  ignition-transport11::ignition-transport11
+  ignition-msgs8::ignition-msgs8
 )
 
 # =====================================================
@@ -44,8 +44,8 @@ ament_target_dependencies(feedback_bridge_node
 )
 
 target_link_libraries(feedback_bridge_node
-  gz-transport13::gz-transport13
-  gz-msgs10::gz-msgs10
+  ignition-transport11::ignition-transport11
+  ignition-msgs8::ignition-msgs8
 )
 
 # =====================================================

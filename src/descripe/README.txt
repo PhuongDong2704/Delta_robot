@@ -28,21 +28,21 @@ sudo apt install -y \
   python3-numpy \
   python3-scipy \
   python3-matplotlib \
-  ros-jazzy-ros-gz \
-  ros-jazzy-ros-gz-sim \
-  ros-jazzy-ros-gz-bridge \
-  gz-harmonic \
-  libgz-sim8-dev \
-  libgz-plugin2-dev \
-  libgz-transport13-dev \
-  libgz-msgs10-dev
+  ros-humble-ros-ign-bridge \
+  ros-humble-ros-ign-gazebo \
+  
+  
+  libignition-gazebo6-dev \
+  libignition-plugin1-dev \
+  libignition-transport11-dev \
+  libignition-msgs8-dev
 ```
 
 ## 3. Build workspace
 
 ```bash
 cd ~/delta_4dof
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 ```
@@ -52,7 +52,7 @@ Nếu cần build lại từ đầu:
 ```bash
 cd ~/delta_4dof
 rm -rf build install log
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 ```
@@ -143,7 +143,7 @@ Nếu chạy không thấy package:
 
 ```bash
 cd ~/delta_4dof
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/humble/setup.bash
 source install/setup.bash
 ros2 pkg list | grep delta
 ```
@@ -162,7 +162,7 @@ Nếu Gazebo không load plugin:
 ```bash
 cd ~/delta_4dof
 rm -rf build install log
-source /opt/ros/jazzy/setup.bash
+source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 ./run_delta_control.sh

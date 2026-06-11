@@ -8,8 +8,8 @@
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 
-#include <gz/transport/Node.hh>
-#include <gz/msgs/double.pb.h>
+#include <ignition/transport/Node.hh>
+#include <ignition/msgs/double.pb.h>
 
 class FeedbackBridgeNode : public rclcpp::Node
 {
@@ -211,17 +211,17 @@ private:
   // ==========================
   // Gazebo callbacks: theta
   // ==========================
-  void OnTheta1(const gz::msgs::Double &_msg)
+  void OnTheta1(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->theta_, this->theta_ready_, 0, _msg.data());
   }
 
-  void OnTheta2(const gz::msgs::Double &_msg)
+  void OnTheta2(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->theta_, this->theta_ready_, 1, _msg.data());
   }
 
-  void OnTheta3(const gz::msgs::Double &_msg)
+  void OnTheta3(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->theta_, this->theta_ready_, 2, _msg.data());
   }
@@ -229,17 +229,17 @@ private:
   // ==========================
   // Gazebo callbacks: XYZ
   // ==========================
-  void OnX(const gz::msgs::Double &_msg)
+  void OnX(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->xyz_, this->xyz_ready_, 0, _msg.data());
   }
 
-  void OnY(const gz::msgs::Double &_msg)
+  void OnY(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->xyz_, this->xyz_ready_, 1, _msg.data());
   }
 
-  void OnZ(const gz::msgs::Double &_msg)
+  void OnZ(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->xyz_, this->xyz_ready_, 2, _msg.data());
   }
@@ -247,23 +247,23 @@ private:
   // ==========================
   // Gazebo callbacks: omega
   // ==========================
-  void OnOmega1(const gz::msgs::Double &_msg)
+  void OnOmega1(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->omega_, this->omega_ready_, 0, _msg.data());
   }
 
-  void OnOmega2(const gz::msgs::Double &_msg)
+  void OnOmega2(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->omega_, this->omega_ready_, 1, _msg.data());
   }
 
-  void OnOmega3(const gz::msgs::Double &_msg)
+  void OnOmega3(const ignition::msgs::Double &_msg)
   {
     this->SetValue(this->omega_, this->omega_ready_, 2, _msg.data());
   }
 
 private:
-  gz::transport::Node gz_node_;
+  ignition::transport::Node gz_node_;
 
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr
     feedback_xyz_pub_;

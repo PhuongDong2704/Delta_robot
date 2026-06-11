@@ -4,7 +4,7 @@ project(descripe)
 find_package(ament_cmake REQUIRED)
 
 install(
-  DIRECTORY config launch meshes models textures urdf worlds
+  DIRECTORY config launch meshes models urdf worlds
   DESTINATION share/${PROJECT_NAME}
 )
 

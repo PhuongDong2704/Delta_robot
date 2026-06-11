@@ -9,36 +9,36 @@
 
 #include <sdf/Element.hh>
 
-#include <gz/sim/System.hh>
-#include <gz/sim/Model.hh>
-#include <gz/sim/Entity.hh>
-#include <gz/sim/EventManager.hh>
-#include <gz/sim/EntityComponentManager.hh>
+#include <ignition/gazebo/System.hh>
+#include <ignition/gazebo/Model.hh>
+#include <ignition/gazebo/Entity.hh>
+#include <ignition/gazebo/EventManager.hh>
+#include <ignition/gazebo/EntityComponentManager.hh>
 
-#include <gz/transport/Node.hh>
-#include <gz/msgs/double.pb.h>
-#include <gz/msgs/double_v.pb.h>
+#include <ignition/transport/Node.hh>
+#include <ignition/msgs/double.pb.h>
+#include <ignition/msgs/double_v.pb.h>
 
 namespace gz_delta_controller2
 {
 
 class DeltaMotorController2:
-  public gz::sim::System,
-  public gz::sim::ISystemConfigure,
-  public gz::sim::ISystemPreUpdate
+  public ignition::gazebo::System,
+  public ignition::gazebo::ISystemConfigure,
+  public ignition::gazebo::ISystemPreUpdate
 {
 public:
   DeltaMotorController2() = default;
 
   void Configure(
-    const gz::sim::Entity &_entity,
+    const ignition::gazebo::Entity &_entity,
     const std::shared_ptr<const sdf::Element> &_sdf,
-    gz::sim::EntityComponentManager &_ecm,
-    gz::sim::EventManager &_eventMgr) override;
+    ignition::gazebo::EntityComponentManager &_ecm,
+    ignition::gazebo::EventManager &_eventMgr) override;
 
   void PreUpdate(
-    const gz::sim::UpdateInfo &_info,
-    gz::sim::EntityComponentManager &_ecm) override;
+    const ignition::gazebo::UpdateInfo &_info,
+    ignition::gazebo::EntityComponentManager &_ecm) override;
 
 private:
   // =====================================================
@@ -58,15 +58,15 @@ private:
     std::array<double, 3> qdd{0.0, 0.0, 0.0};
   };
 
-  void OnTarget1(const gz::msgs::Double &_msg);
-  void OnTarget2(const gz::msgs::Double &_msg);
-  void OnTarget3(const gz::msgs::Double &_msg);
+  void OnTarget1(const ignition::msgs::Double &_msg);
+  void OnTarget2(const ignition::msgs::Double &_msg);
+  void OnTarget3(const ignition::msgs::Double &_msg);
 
   // Old style: receive one target at a time
-  void OnJointReference(const gz::msgs::Double_V &_msg);
+  void OnJointReference(const ignition::msgs::Double_V &_msg);
 
   // New style: receive full trajectory once
-  void OnJointTrajectory(const gz::msgs::Double_V &_msg);
+  void OnJointTrajectory(const ignition::msgs::Double_V &_msg);
 
   // Sample stored trajectory at time t
   bool SampleTrajectory(
@@ -78,7 +78,7 @@ private:
   double Clamp(double value, double min_value, double max_value) const;
 
 private:
-  gz::sim::Model model_{gz::sim::kNullEntity};
+  ignition::gazebo::Model model_{ignition::gazebo::kNullEntity};
 
   std::array<std::string, 3> joint_names_{
     "joint_1",
@@ -86,23 +86,23 @@ private:
     "joint_3"
   };
 
-  std::array<gz::sim::Entity, 3> joint_entities_{
-    gz::sim::kNullEntity,
-    gz::sim::kNullEntity,
-    gz::sim::kNullEntity
+  std::array<ignition::gazebo::Entity, 3> joint_entities_{
+    ignition::gazebo::kNullEntity,
+    ignition::gazebo::kNullEntity,
+    ignition::gazebo::kNullEntity
   };
 
-  gz::sim::Entity base_entity_{gz::sim::kNullEntity};
-  gz::sim::Entity endlink_entity_{gz::sim::kNullEntity};
+  ignition::gazebo::Entity base_entity_{ignition::gazebo::kNullEntity};
+  ignition::gazebo::Entity endlink_entity_{ignition::gazebo::kNullEntity};
 
-  std::array<gz::transport::Node::Publisher, 3> theta_feedback_pubs_;
-  std::array<gz::transport::Node::Publisher, 3> xyz_feedback_pubs_;
+  std::array<ignition::transport::Node::Publisher, 3> theta_feedback_pubs_;
+  std::array<ignition::transport::Node::Publisher, 3> xyz_feedback_pubs_;
 
-  std::array<gz::transport::Node::Publisher, 3> error_debug_pubs_;
-  std::array<gz::transport::Node::Publisher, 3> omega_debug_pubs_;
-  std::array<gz::transport::Node::Publisher, 3> torque_raw_debug_pubs_;
-  std::array<gz::transport::Node::Publisher, 3> torque_cmd_debug_pubs_;
-  std::array<gz::transport::Node::Publisher, 3> saturated_debug_pubs_;
+  std::array<ignition::transport::Node::Publisher, 3> error_debug_pubs_;
+  std::array<ignition::transport::Node::Publisher, 3> omega_debug_pubs_;
+  std::array<ignition::transport::Node::Publisher, 3> torque_raw_debug_pubs_;
+  std::array<ignition::transport::Node::Publisher, 3> torque_cmd_debug_pubs_;
+  std::array<ignition::transport::Node::Publisher, 3> saturated_debug_pubs_;
 
   int feedback_counter_{0};
   int feedback_decimation_{20};
@@ -137,8 +137,6 @@ private:
 
   // =====================================================
   // Saturation statistics
-  // Count how many update steps each motor torque was clamped.
-  // Useful to know whether tracking error is caused by torque limit.
   // =====================================================
   std::array<int, 3> saturation_count_{0, 0, 0};
 
@@ -149,7 +147,6 @@ private:
   double ki_{0.0};
   double kd_{5.0};
 
-  // Acceleration feedforward gain
   double ka_{0.0};
 
   double torque_limit_{20.0};
@@ -157,11 +154,9 @@ private:
   bool configured_{false};
   bool targets_initialized_{false};
 
-  // Khi đã nhận joint_ref hoặc full trajectory thì bỏ qua motor target cũ
-  // để tránh topic q-only ghi đè q_dot_ref / q_ddot_ref.
   bool joint_ref_mode_{false};
 
-  gz::transport::Node gz_node_;
+  ignition::transport::Node gz_node_;
   std::mutex mutex_;
 };
 
